@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surveillance Analytics Dashboard</title>
+    <meta name="description" content="AI-powered surveillance anomaly detection system with real-time monitoring and evidence management">
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span class="logo-text">SurveilAI</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="#upload" class="nav-item" data-page="upload">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    Upload Video
+                </a>
+                <a href="#events" class="nav-item" data-page="events">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    Events
+                    <span class="badge" id="event-count">0</span>
+                </a>
+                <a href="#analytics" class="nav-item" data-page="analytics">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"/>
+                        <line x1="12" y1="20" x2="12" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    Analytics
+                </a>
+                <a href="#settings" class="nav-item" data-page="settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    Settings
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <span class="status-dot online"></span>
+                    <span>System Online</span>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                    <p class="page-subtitle">Real-time surveillance analytics</p>
+                </div>
+                <div class="header-right">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input type="text" placeholder="Search events..." id="search-input">
+                    </div>
+                    <button class="notification-btn" id="notification-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                        <span class="notification-badge">3</span>
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Dashboard Page -->
+            <section class="page active" id="dashboard-page">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon videos">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="23 7 16 12 23 17 23 7"/>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-videos">0</span>
+                            <span class="stat-label">Videos Analyzed</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon events">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-events">0</span>
+                            <span class="stat-label">Anomalies Detected</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-pending">0</span>
+                            <span class="stat-label">Pending Review</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon confidence">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-confidence">0%</span>
+                            <span class="stat-label">Avg Confidence</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Anomaly Type Distribution -->
+                <div class="dashboard-grid">
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h3>Anomaly Distribution</h3>
+                            <select class="time-filter" id="chart-filter">
+                                <option value="7d">Last 7 Days</option>
+                                <option value="30d">Last 30 Days</option>
+                                <option value="all">All Time</option>
+                            </select>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" id="anomaly-chart">
+                                <div class="chart-bars">
+                                    <div class="chart-bar-group">
+                                        <div class="chart-bar fighting" style="height: 60%"></div>
+                                        <span class="chart-label">Fighting</span>
+                                    </div>
+                                    <div class="chart-bar-group">
+                                        <div class="chart-bar smoking" style="height: 45%"></div>
+                                        <span class="chart-label">Smoking</span>
+                                    </div>
+                                    <div class="chart-bar-group">
+                                        <div class="chart-bar phone" style="height: 80%"></div>
+                                        <span class="chart-label">Phone</span>
+                                    </div>
+                                    <div class="chart-bar-group">
+                                        <div class="chart-bar loitering" style="height: 35%"></div>
+                                        <span class="chart-label">Loitering</span>
+                                    </div>
+                                    <div class="chart-bar-group">
+                                        <div class="chart-bar posture" style="height: 25%"></div>
+                                        <span class="chart-label">Posture</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card recent-events-card">
+                        <div class="card-header">
+                            <h3>Recent Events</h3>
+                            <a href="#events" class="view-all-link">View All</a>
+                        </div>
+                        <div class="card-body">
+                            <div class="event-list" id="recent-events">
+                                <div class="event-item">
+                                    <div class="event-icon fighting">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="event-details">
+                                        <span class="event-type">Fighting Detected</span>
+                                        <span class="event-time">2 minutes ago</span>
+                                    </div>
+                                    <span class="event-confidence high">92%</span>
+                                </div>
+                                <div class="event-item">
+                                    <div class="event-icon phone">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                                            <line x1="12" y1="18" x2="12.01" y2="18"/>
+                                        </svg>
+                                    </div>
+                                    <div class="event-details">
+                                        <span class="event-type">Phone Usage</span>
+                                        <span class="event-time">15 minutes ago</span>
+                                    </div>
+                                    <span class="event-confidence medium">78%</span>
+                                </div>
+                                <div class="event-item">
+                                    <div class="event-icon smoking">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M18 12H2v4h16v-4z"/>
+                                            <path d="M22 12v4"/>
+                                            <path d="M7 12V8a3 3 0 0 1 3-3"/>
+                                        </svg>
+                                    </div>
+                                    <div class="event-details">
+                                        <span class="event-type">Smoking Detected</span>
+                                        <span class="event-time">1 hour ago</span>
+                                    </div>
+                                    <span class="event-confidence medium">71%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Upload Page -->
+            <section class="page" id="upload-page">
+                <div class="upload-container">
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <h3>Drop your video here</h3>
+                        <p>or click to browse files</p>
+                        <span class="upload-formats">Supported: MP4, AVI, MOV, MKV, WebM</span>
+                        <input type="file" id="file-input" accept="video/*" hidden>
+                    </div>
+                    
+                    <div class="upload-progress hidden" id="upload-progress">
+                        <div class="progress-info">
+                            <span class="file-name" id="upload-filename">video.mp4</span>
+                            <span class="progress-percent" id="upload-percent">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <div class="upload-status" id="upload-status">Uploading...</div>
+                    </div>
+                    
+                    <div class="analysis-options" id="analysis-options">
+                        <h3>Analysis Options</h3>
+                        <div class="option-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" checked id="detect-fighting">
+                                <span class="checkmark"></span>
+                                Detect Fighting
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" checked id="detect-smoking">
+                                <span class="checkmark"></span>
+                                Detect Smoking
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" checked id="detect-phone">
+                                <span class="checkmark"></span>
+                                Detect Phone Usage
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" checked id="detect-loitering">
+                                <span class="checkmark"></span>
+                                Detect Loitering
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" checked id="detect-posture">
+                                <span class="checkmark"></span>
+                                Detect Unsafe Posture
+                            </label>
+                        </div>
+                        <button class="btn btn-primary" id="start-analysis">
+                            Start Analysis
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Events Page -->
+            <section class="page" id="events-page">
+                <div class="events-header">
+                    <div class="filter-group">
+                        <select class="filter-select" id="type-filter">
+                            <option value="">All Types</option>
+                            <option value="fighting">Fighting</option>
+                            <option value="smoking">Smoking</option>
+                            <option value="phone_usage">Phone Usage</option>
+                            <option value="loitering">Loitering</option>
+                            <option value="unsafe_posture">Unsafe Posture</option>
+                        </select>
+                        <select class="filter-select" id="status-filter">
+                            <option value="">All Status</option>
+                            <option value="unreviewed">Unreviewed</option>
+                            <option value="reviewed">Reviewed</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-outline" id="export-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Export Report
+                    </button>
+                </div>
+                
+                <div class="events-table-container">
+                    <table class="events-table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Timestamp</th>
+                                <th>Confidence</th>
+                                <th>Video</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="events-table-body">
+                            <tr>
+                                <td>
+                                    <span class="type-badge fighting">Fighting</span>
+                                </td>
+                                <td>2024-01-15 14:32:45</td>
+                                <td><span class="confidence-badge high">92%</span></td>
+                                <td>lobby_cam_01.mp4</td>
+                                <td><span class="status-badge unreviewed">Unreviewed</span></td>
+                                <td>
+                                    <button class="action-btn view" title="View Details">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </button>
+                                    <button class="action-btn download" title="Download Evidence">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                            <polyline points="7 10 12 15 17 10"/>
+                                            <line x1="12" y1="15" x2="12" y2="3"/>
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="pagination">
+                    <button class="pagination-btn" id="prev-page" disabled>Previous</button>
+                    <span class="page-info">Page <span id="current-page">1</span> of <span id="total-pages">1</span></span>
+                    <button class="pagination-btn" id="next-page">Next</button>
+                </div>
+            </section>
+            
+            <!-- Event Detail Modal -->
+            <div class="modal" id="event-modal">
+                <div class="modal-overlay"></div>
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>Event Details</h2>
+                        <button class="modal-close" id="modal-close">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="event-detail-grid">
+                            <div class="evidence-preview">
+                                <video controls id="evidence-video">
+                                    <source src="" type="video/mp4">
+                                </video>
+                            </div>
+                            <div class="event-info-panel">
+                                <div class="info-section">
+                                    <h4>Detection Information</h4>
+                                    <div class="info-row">
+                                        <span class="info-label">Type:</span>
+                                        <span class="info-value" id="modal-type">Fighting</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Confidence:</span>
+                                        <span class="info-value" id="modal-confidence">92%</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Timestamp:</span>
+                                        <span class="info-value" id="modal-timestamp">00:02:34</span>
+                                    </div>
+                                </div>
+                                <div class="info-section">
+                                    <h4>Explanation</h4>
+                                    <p class="explanation-text" id="modal-explanation">
+                                        Physical altercation detected with high confidence. 
+                                        Key indicators: Multiple body poses, aggressive motion patterns.
+                                    </p>
+                                </div>
+                                <div class="info-section">
+                                    <h4>Face Detections</h4>
+                                    <div class="face-gallery" id="modal-faces">
+                                        <div class="face-thumbnail">
+                                            <img src="" alt="Detected face">
+                                        </div>
+                                    </div>
+                                    <p class="privacy-note">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                        </svg>
+                                        Face detection only - no recognition performed
+                                    </p>
+                                </div>
+                                <div class="modal-actions">
+                                    <button class="btn btn-primary" id="mark-reviewed">Mark as Reviewed</button>
+                                    <button class="btn btn-outline" id="download-evidence">Download Evidence</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Settings Page -->
+            <section class="page" id="settings-page">
+                <div class="settings-container">
+                    <div class="settings-section">
+                        <h3>Detection Thresholds</h3>
+                        <p class="section-description">Adjust confidence thresholds for anomaly detection</p>
+                        
+                        <div class="threshold-sliders">
+                            <div class="slider-group">
+                                <label>Fighting Detection</label>
+                                <input type="range" min="0" max="100" value="75" class="threshold-slider" id="threshold-fighting">
+                                <span class="threshold-value">75%</span>
+                            </div>
+                            <div class="slider-group">
+                                <label>Smoking Detection</label>
+                                <input type="range" min="0" max="100" value="70" class="threshold-slider" id="threshold-smoking">
+                                <span class="threshold-value">70%</span>
+                            </div>
+                            <div class="slider-group">
+                                <label>Phone Usage Detection</label>
+                                <input type="range" min="0" max="100" value="65" class="threshold-slider" id="threshold-phone">
+                                <span class="threshold-value">65%</span>
+                            </div>
+                            <div class="slider-group">
+                                <label>Loitering Detection</label>
+                                <input type="range" min="0" max="100" value="60" class="threshold-slider" id="threshold-loitering">
+                                <span class="threshold-value">60%</span>
+                            </div>
+                            <div class="slider-group">
+                                <label>Unsafe Posture Detection</label>
+                                <input type="range" min="0" max="100" value="70" class="threshold-slider" id="threshold-posture">
+                                <span class="threshold-value">70%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h3>Privacy Settings</h3>
+                        <div class="toggle-group">
+                            <label class="toggle-label">
+                                <span>Blur faces in exported reports</span>
+                                <input type="checkbox" checked id="blur-faces">
+                                <span class="toggle-switch"></span>
+                            </label>
+                            <label class="toggle-label">
+                                <span>Auto-delete evidence after 30 days</span>
+                                <input type="checkbox" checked id="auto-delete">
+                                <span class="toggle-switch"></span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h3>API Configuration</h3>
+                        <div class="input-group">
+                            <label>Backend API URL</label>
+                            <input type="text" value="http://localhost:5000" id="api-url">
+                        </div>
+                        <button class="btn btn-primary" id="save-settings">Save Settings</button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Analytics Page -->
+            <section class="page" id="analytics-page">
+                <div class="analytics-grid">
+                    <div class="card">
+                        <h3>Events Over Time</h3>
+                        <div class="timeline-chart" id="timeline-chart">
+                            <!-- Chart will be rendered here -->
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Detection Accuracy</h3>
+                        <div class="accuracy-metrics">
+                            <div class="metric">
+                                <span class="metric-value">94.2%</span>
+                                <span class="metric-label">True Positive Rate</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-value">3.1%</span>
+                                <span class="metric-label">False Positive Rate</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+    
+    <script src="js/app.js"></script>
+</body>
+</html>
