@@ -3,9 +3,17 @@ Pose Estimation Module using MediaPipe
 Detects human body landmarks for posture and activity analysis
 """
 
-import cv2
+import importlib
+try:
+    import cv2
+except Exception:
+    cv2 = None
 import numpy as np
-import mediapipe as mp
+# Dynamically import MediaPipe if present
+try:
+    mp = importlib.import_module("mediapipe")
+except Exception:  # pragma: no cover - optional dependency
+    mp = None  # type: ignore
 from typing import List, Dict, Optional, Tuple
 from dataclasses import dataclass
 
@@ -32,8 +40,9 @@ class PoseEstimator:
     """
     MediaPipe-based pose estimation for human activity analysis.
     Provides skeletal keypoints for fighting, posture detection.
+    Falls back to a lightweight dummy implementation when MediaPipe is not available.
     """
-    
+
     # MediaPipe landmark names
     LANDMARK_NAMES = [
         'nose', 'left_eye_inner', 'left_eye', 'left_eye_outer',
@@ -46,7 +55,7 @@ class PoseEstimator:
         'left_ankle', 'right_ankle', 'left_heel', 'right_heel',
         'left_foot_index', 'right_foot_index'
     ]
-    
+
     def __init__(self, 
                  static_image_mode: bool = False,
                  model_complexity: int = 1,
@@ -61,6 +70,14 @@ class PoseEstimator:
             min_detection_confidence: Minimum detection confidence
             min_tracking_confidence: Minimum tracking confidence
         """
+        # If MediaPipe not available, operate in degraded mode
+        if mp is None or cv2 is None:
+            print("MediaPipe not available; using dummy PoseEstimator (no pose outputs)")
+            self.available = False
+            self.pose = None
+            return
+
+        self.available = True
         self.mp_pose = mp.solutions.pose
         self.mp_drawing = mp.solutions.drawing_utils
         
@@ -83,6 +100,9 @@ class PoseEstimator:
         Returns:
             PersonPose object or None if no pose detected
         """
+        if not getattr(self, 'available', True):
+            return None
+
         # Convert BGR to RGB
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         
@@ -138,8 +158,9 @@ class PoseEstimator:
         Returns:
             List of PersonPose objects (None for frames without detected pose)
         """
-        return [self.estimate_single(frame) for frame in frames]
-    
+        if not getattr(self, 'available', True):
+            return [None for _ in frames]
+        return [self.estimate_single(frame) for frame in frames]    
     def calculate_pose_metrics(self, pose: PersonPose) -> Dict[str, float]:
         """
         Calculate various pose metrics for anomaly detection
@@ -150,8 +171,10 @@ class PoseEstimator:
         Returns:
             Dictionary of metric names to values
         """
-        kp_dict = {kp.name: kp for kp in pose.keypoints}
-        
+        if not pose:
+            return {}
+
+        kp_dict = {kp.name: kp for kp in pose.keypoints}        
         metrics = {}
         
         # Body inclination angle (for fall/unsafe posture detection)
@@ -224,9 +247,11 @@ class PoseEstimator:
         Returns:
             Dictionary with fighting detection results
         """
+        if not getattr(self, 'available', True):
+            return {"is_fighting": False, "confidence": 0.0, "reason": "Pose estimator unavailable"}
+
         if len(poses) < 2:
-            return {"is_fighting": False, "confidence": 0.0, "reason": "Insufficient people"}
-        
+            return {"is_fighting": False, "confidence": 0.0, "reason": "Insufficient people"}        
         fighting_indicators = []
         
         for i, pose1 in enumerate(poses):
@@ -287,11 +312,18 @@ class PoseEstimator:
         Returns:
             Dictionary with posture analysis results
         """
+        if not getattr(self, 'available', True):
+            return {
+                "is_unsafe": False,
+                "confidence": 0.0,
+                "type": "normal",
+                "reason": "Pose estimator unavailable"
+            }
+
         metrics = self.calculate_pose_metrics(pose)
         
         # Check body inclination
-        inclination = metrics.get('body_inclination', 0)
-        
+        inclination = metrics.get('body_inclination', 0)        
         # Severe inclination indicates fall or unsafe posture
         if inclination > 45:
             return {
@@ -329,6 +361,10 @@ class PoseEstimator:
         Returns:
             Frame with drawn skeleton
         """
+        # If pose estimator not available or pose missing, return original frame
+        if not getattr(self, 'available', True) or pose is None:
+            return frame
+
         output = frame.copy()
         
         # Draw keypoints

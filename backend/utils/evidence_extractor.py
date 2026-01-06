@@ -4,7 +4,10 @@ Extracts and packages anomaly evidence for review
 """
 
 import os
-import cv2
+try:
+    import cv2
+except Exception:
+    cv2 = None
 import json
 import numpy as np
 from typing import Dict, List, Optional, Tuple

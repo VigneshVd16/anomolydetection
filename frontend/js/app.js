@@ -141,15 +141,24 @@ async function apiRequest(endpoint, options = {}) {
             },
             ...options
         });
-        
+
         if (!response.ok) {
-            throw new Error(`API Error: ${response.status}`);
+            // Try to parse structured error from server
+            let body = null;
+            try { body = await response.json(); } catch (e) { /* ignore */ }
+            const msg = (body && (body.error || body.message)) || `API Error: ${response.status}`;
+            const err = new Error(msg);
+            err.status = response.status;
+            err.body = body;
+            showToast(msg, 'error');
+            throw err;
         }
-        
+
         return await response.json();
     } catch (error) {
         console.error('API Request failed:', error);
-        showToast('API request failed. Is the server running?', 'error');
+        // If the error already produced a toast above, avoid duplicate toasts
+        if (!error._toasted) showToast('API request failed. Is the server running?', 'error');
         throw error;
     }
 }
@@ -192,11 +201,12 @@ async function loadEvents(page = 1) {
 async function uploadVideo(file) {
     const formData = new FormData();
     formData.append('video', file);
-    
+
     try {
         elements.uploadProgress.classList.remove('hidden');
         elements.uploadFilename.textContent = file.name;
-        
+        elements.startAnalysis.disabled = true;
+
         // Simulate progress (actual upload would use XMLHttpRequest for progress)
         let progress = 0;
         const progressInterval = setInterval(() => {
@@ -204,46 +214,76 @@ async function uploadVideo(file) {
             if (progress > 90) progress = 90;
             updateUploadProgress(progress);
         }, 200);
-        
+
         const response = await fetch(`${CONFIG.apiUrl}/api/upload`, {
             method: 'POST',
             body: formData
         });
-        
+
         clearInterval(progressInterval);
         updateUploadProgress(100);
-        
-        if (!response.ok) throw new Error('Upload failed');
-        
+
         const data = await response.json();
+        if (!response.ok) {
+            // Server returned structured error
+            elements.uploadStatus.textContent = `Upload failed: ${data?.error || 'Unknown error'}`;
+            showToast(`Upload failed: ${data?.error || 'Unknown error'}`, 'error');
+            elements.startAnalysis.disabled = true;
+            return data;
+        }
+
+        // If server indicates the uploaded video is not processable, show message
+        if (data && data.processable === false) {
+            elements.uploadStatus.textContent = `Upload complete but file not processable: ${data.error || 'Unsupported video'}`;
+            showToast(`File not processable: ${data.error || 'Unsupported video'}`, 'error');
+            elements.startAnalysis.disabled = true;
+            return data;
+        }
+
+        // Successful and processable
         elements.uploadStatus.textContent = 'Upload complete! Ready to analyze.';
         showToast('Video uploaded successfully!', 'success');
-        
+        elements.startAnalysis.disabled = false;
+
         return data;
     } catch (error) {
         elements.uploadStatus.textContent = 'Upload failed. Please try again.';
         showToast('Upload failed', 'error');
+        elements.startAnalysis.disabled = true;
         throw error;
     }
 }
 
 async function analyzeVideo(videoId) {
+    // Prevent multiple concurrent analysis runs
+    if (elements.startAnalysis.disabled) return;
+    elements.startAnalysis.disabled = true;
+
     try {
         elements.uploadStatus.textContent = 'Analyzing video...';
-        
+
         const data = await apiRequest(`/api/analyze/${videoId}`, {
             method: 'POST'
         });
-        
+
         elements.uploadStatus.textContent = `Analysis complete! ${data.anomalies_detected} anomalies detected.`;
         showToast(`Found ${data.anomalies_detected} anomalies`, 'success');
-        
+
         // Refresh dashboard
         loadDashboardData();
-        
+
+        elements.startAnalysis.disabled = false;
         return data;
     } catch (error) {
-        elements.uploadStatus.textContent = 'Analysis failed. Please try again.';
+        if (error && error.status === 503) {
+            elements.uploadStatus.textContent = 'Server cannot process videos at this time. Please try later.';
+            showToast(error.message || 'Server unavailable', 'error');
+            elements.startAnalysis.disabled = true;
+        } else {
+            elements.uploadStatus.textContent = 'Analysis failed. Please try again.';
+            showToast(error.message || 'Analysis failed', 'error');
+            elements.startAnalysis.disabled = false;
+        }
         throw error;
     }
 }

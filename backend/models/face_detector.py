@@ -4,9 +4,17 @@ Detects and extracts face regions for evidence purposes only
 Privacy-preserving: Does NOT identify individuals
 """
 
-import cv2
+import importlib
+try:
+    import cv2
+except Exception:
+    cv2 = None
 import numpy as np
-import mediapipe as mp
+# Dynamically import MediaPipe if present
+try:
+    mp = importlib.import_module("mediapipe")
+except Exception:  # pragma: no cover - optional dependency
+    mp = None  # type: ignore
 from typing import List, Tuple, Optional
 from dataclasses import dataclass
 from config import FACE_DETECTION_CONFIDENCE, FACE_MIN_SIZE
@@ -33,7 +41,7 @@ class FaceDetector:
     2. Allowing human administrators to review incidents
     3. Generating anonymized/blurred evidence if required
     """
-    
+
     def __init__(self, min_confidence: float = None):
         """
         Initialize MediaPipe Face Detection
@@ -42,15 +50,21 @@ class FaceDetector:
             min_confidence: Minimum detection confidence threshold
         """
         self.min_confidence = min_confidence or FACE_DETECTION_CONFIDENCE
-        
+
+        # If MediaPipe not available, operate in degraded mode
+        if mp is None or cv2 is None:
+            print("MediaPipe not available; using dummy FaceDetector (no faces will be detected)")
+            self.detector = None
+            return
+
         self.mp_face_detection = mp.solutions.face_detection
         self.mp_drawing = mp.solutions.drawing_utils
-        
+
         self.detector = self.mp_face_detection.FaceDetection(
             model_selection=1,  # 0 for short-range, 1 for full-range
             min_detection_confidence=self.min_confidence
         )
-        
+
         print(f"Face Detector initialized (confidence threshold: {self.min_confidence})")
         print("NOTE: This is detection only - NO face recognition is performed")
     
@@ -64,59 +78,63 @@ class FaceDetector:
         Returns:
             List of DetectedFace objects
         """
+        # If detector not available, return empty list
+        if self.detector is None:
+            return []
+
         # Convert BGR to RGB
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w = frame.shape[:2]
-        
+
         # Process frame
         results = self.detector.process(rgb_frame)
-        
+
         faces = []
-        
-        if results.detections:
+
+        if results and getattr(results, 'detections', None):
             for detection in results.detections:
                 # Get bounding box
                 bbox = detection.location_data.relative_bounding_box
-                
+
                 x = int(bbox.xmin * w)
                 y = int(bbox.ymin * h)
                 width = int(bbox.width * w)
                 height = int(bbox.height * h)
-                
+
                 # Ensure valid bounds
                 x = max(0, x)
                 y = max(0, y)
                 width = min(width, w - x)
                 height = min(height, h - y)
-                
+
                 # Skip if too small
                 if width < FACE_MIN_SIZE[0] or height < FACE_MIN_SIZE[1]:
                     continue
-                
+
                 # Extract face image with padding
                 padding = int(min(width, height) * 0.2)
                 x_pad = max(0, x - padding)
                 y_pad = max(0, y - padding)
                 w_pad = min(w, x + width + padding)
                 h_pad = min(h, y + height + padding)
-                
+
                 face_image = frame[y_pad:h_pad, x_pad:w_pad].copy()
-                
+
                 # Get facial landmarks if available
                 landmarks = None
-                if detection.location_data.relative_keypoints:
+                if getattr(detection.location_data, 'relative_keypoints', None):
                     landmarks = [
                         (int(kp.x * w), int(kp.y * h))
                         for kp in detection.location_data.relative_keypoints
                     ]
-                
+
                 faces.append(DetectedFace(
                     bounding_box=(x, y, width, height),
-                    confidence=detection.score[0],
+                    confidence=(detection.score[0] if getattr(detection, 'score', None) else 0.0),
                     image=face_image,
                     landmarks=landmarks
                 ))
-        
+
         return faces
     
     def detect_batch(self, frames: List[np.ndarray]) -> List[List[DetectedFace]]:

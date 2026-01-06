@@ -1,0 +1,8 @@
+# Optional heavy dependencies for full pipeline (install at your own discretion)
+# NOTE: PyTorch install varies by OS and CUDA; refer to https://pytorch.org/get-started/locally/
+# Recommended CPU-only quick install:
+# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+torch
+git+https://github.com/openai/CLIP.git
+mediapipe

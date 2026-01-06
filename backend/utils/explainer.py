@@ -4,7 +4,10 @@ Generates human-interpretable explanations for anomaly detections
 """
 
 import numpy as np
-import cv2
+try:
+    import cv2
+except Exception:
+    cv2 = None
 from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
 

@@ -3,7 +3,10 @@ Video Processing Utilities
 Handles video loading, frame extraction, and preprocessing
 """
 
-import cv2
+try:
+    import cv2
+except Exception:
+    cv2 = None
 import numpy as np
 from typing import List, Tuple, Dict, Generator
 from pathlib import Path
@@ -40,6 +43,8 @@ class VideoProcessor:
         Returns:
             Dictionary containing video metadata
         """
+        if cv2 is None:
+            raise ValueError(f"OpenCV not available")
         cap = cv2.VideoCapture(video_path)
         
         if not cap.isOpened():
@@ -61,7 +66,7 @@ class VideoProcessor:
         
         return metadata
     
-    def _get_codec(self, cap: cv2.VideoCapture) -> str:
+    def _get_codec(self, cap) -> str:
         """Extract codec information"""
         fourcc = int(cap.get(cv2.CAP_PROP_FOURCC))
         codec = "".join([chr((fourcc >> 8 * i) & 0xFF) for i in range(4)])
@@ -81,6 +86,8 @@ class VideoProcessor:
         Returns:
             Tuple of (frames list, timestamps list)
         """
+        if cv2 is None:
+            raise ValueError(f"OpenCV not available")
         cap = cv2.VideoCapture(video_path)
         
         if not cap.isOpened():
@@ -137,6 +144,8 @@ class VideoProcessor:
         """
         batch_size = batch_size or BATCH_SIZE
         
+        if cv2 is None:
+            raise ValueError(f"OpenCV not available")
         cap = cv2.VideoCapture(video_path)
         
         if not cap.isOpened():
@@ -249,6 +258,8 @@ class VideoProcessor:
         Returns:
             Path to extracted clip
         """
+        if cv2 is None:
+            raise ValueError(f"OpenCV not available")
         cap = cv2.VideoCapture(video_path)
         
         if not cap.isOpened():

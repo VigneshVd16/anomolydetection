@@ -4,8 +4,12 @@ Uses LSTM/GRU for analyzing temporal patterns in pose sequences
 """
 
 import numpy as np
-import torch
-import torch.nn as nn
+try:
+    import torch
+    import torch.nn as nn
+except Exception:
+    torch = None
+    nn = None
 from typing import List, Dict, Optional, Tuple
 from collections import deque
 from dataclasses import dataclass
@@ -24,7 +28,7 @@ class TemporalFeatures:
     anomaly_score: float
 
 
-class TemporalLSTM(nn.Module):
+class TemporalLSTM(nn.Module if nn is not None else object):
     """LSTM model for temporal anomaly detection"""
     
     def __init__(self, input_size: int = 66, hidden_size: int = 128,
@@ -58,17 +62,12 @@ class TemporalLSTM(nn.Module):
         
         self.sigmoid = nn.Sigmoid()
     
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x shape: (batch, seq_len, features)
+    def forward(self, x):
+        if nn is None:
+            return x
         lstm_out, _ = self.lstm(x)
-        
-        # Attention mechanism
         attn_out, _ = self.attention(lstm_out, lstm_out, lstm_out)
-        
-        # Use last timestep
         last_out = attn_out[:, -1, :]
-        
-        # Classification
         output = self.fc(last_out)
         return self.sigmoid(output)
 
@@ -93,9 +92,15 @@ class TemporalAnalyzer:
         self.window_size = window_size or TEMPORAL_WINDOW
         self.device = DEVICE
         
-        # Initialize LSTM model
-        self.model = TemporalLSTM().to(self.device)
-        self.model.eval()  # Set to evaluation mode
+        if torch is not None and nn is not None:
+            self.model = TemporalLSTM()
+            try:
+                self.model = self.model.to(self.device)
+                self.model.eval()
+            except Exception:
+                self.model = None
+        else:
+            self.model = None
         
         # Pose history for trajectory analysis
         self.pose_history = deque(maxlen=self.window_size)
@@ -209,7 +214,7 @@ class TemporalAnalyzer:
     
     def _predict_anomaly(self, features: np.ndarray) -> float:
         """Use LSTM to predict anomaly probability"""
-        if len(features) < 3:
+        if len(features) < 3 or self.model is None or torch is None:
             return 0.0
         
         # Pad or truncate to window size
@@ -220,7 +225,7 @@ class TemporalAnalyzer:
             features = features[-self.window_size:]
         
         # Convert to tensor
-        x = torch.FloatTensor(features).unsqueeze(0).to(self.device)
+        x = torch.FloatTensor(features).unsqueeze(0)
         
         # Predict
         with torch.no_grad():
